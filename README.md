@@ -1,74 +1,102 @@
 # 🇮🇹 Halal Italia Scan
 
-Cross-platform **iOS, Android & Web** app (React Native + Expo + TypeScript) that checks **Italian food (`Ingredienti`)** and **EU cosmetic (`Ingredients / INCI`)** labels for **Halal / Haram** status and **plant vs. animal origin**.
+Cross-platform **iOS, Android & Web** mobile app that checks **Italian food (`Ingredienti`)** and **EU cosmetic (`Ingredients / INCI`)** labels to tell you if a product is **Halal**, **Haram**, or **Doubtful** — including whether additives come from **plants or animals**.
 
-## Features
+---
 
-- **📸 Keyless Italian Photo OCR + Optional Gemini Vision:** Built-in `tesseract.js` (`ita`) reads packaging photos out-of-the-box with zero API key, with optional Google Gemini 2.5 Flash Vision support for curved/glossy wrappers.
-- **🔍 Live Italian Barcode Lookup:** Scans or looks up EAN-8 / EAN-13 barcodes via **Open Food Facts Italy** (`it.openfoodfacts.org`) with offline caching.
-- **⚖️ 3-Layer Plant vs. Animal Origin Engine:**
-  1. **Whole-Package Claims:** Detects *Vegano / V-Label / 100% Vegetale*, *Halal*, *Vegetariano*, and *Kosher* badges to resolve ambiguous fatty-acid additives (*E471*, *E472*, *E422*, *Cetearyl Alcohol*).
-  2. **Italian Food Law & DOP *Disciplinari*:** Flags surface-alcohol breads (*"trattato con alcol etilico"*), the Italian *"colla di pesce"* pork-gelatin trap, insect dyes (*E120 / CI 75470*), and DOP cheeses legally requiring animal rennet (*Parmigiano Reggiano DOP*, *Grana Padano DOP*, *Pecorino Romano DOP*).
-  3. **Non-Food / Code Guard:** Automatically rejects screenshots of code, receipts, or non-food/non-cosmetic items as **`NOT A FOOD OR COSMETIC ITEM`**.
-- **🌍 4 Languages + RTL:** Instant switching between **English**, **Italiano**, **العربية (RTL)**, and **اردو (RTL)** — no account or login required.
+## 📱 How to Test This App on Your Phone (Easy Step-by-Step Guide)
 
-## Quick Start
+You do **not** need an Apple Developer account, Xcode, or Android Studio to test this on your real phone. Just follow these 5 steps:
+
+### Step 1: Download the App on Your Phone (1 minute)
+On your **iPhone** or **Android** phone, install the free **Expo Go** app:
+- **iPhone (iOS):** Search **"Expo Go"** on the [Apple App Store](https://apps.apple.com/app/expo-go/id982107779) and install it.
+- **Android:** Search **"Expo Go"** on the [Google Play Store](https://play.google.com/store/apps/details?id=host.exp.exponent) and install it.
+
+### Step 2: Connect Phone & Computer to the Same Wi-Fi
+Make sure your **phone** and your **Mac / Windows computer** are connected to the **exact same Wi-Fi network**.
+
+### Step 3: Download the Code on Your Computer
+Make sure [Node.js](https://nodejs.org/) (v18 or newer) is installed on your computer. Then open **Terminal** (Mac) or **Command Prompt / PowerShell** (Windows) and run these commands one by one:
 
 ```bash
-# Install dependencies
+git clone https://github.com/mfaheemitalia/halal-italia-scan.git
+cd halal-italia-scan
 npm install
+```
+*(Wait ~1 minute for `npm install` to finish downloading the packages.)*
 
-# Start Web UI (opens on http://localhost:8081)
+### Step 4: Start the App & Get the QR Code
+In the same Terminal window, run:
+
+```bash
+npx expo start
+```
+
+After a few seconds, a **big square QR code** will appear inside your Terminal window.
+*(Important: Leave this Terminal window open while you test on your phone!)*
+
+### Step 5: Scan the QR Code With Your Phone
+- **If you have an iPhone:**
+  1. Open the normal **iPhone Camera** app (not inside Expo Go).
+  2. Point your camera at the QR code on your computer screen.
+  3. Tap the yellow **"Open in Expo Go"** notification at the top.
+  4. If iPhone asks *"Allow Expo Go to find devices on your local network?"*, tap **Allow**.
+- **If you have an Android phone:**
+  1. Open the **Expo Go** app on your phone.
+  2. Tap **"Scan QR code"** on the home screen.
+  3. Point your phone at the QR code on your computer screen.
+
+The **Halal Italia Scan** app will load right onto your phone screen in a few seconds! Tap **Allow** when it asks for Camera permission so you can photograph ingredients and scan barcodes.
+
+---
+
+### 🛠️ Troubleshooting: "Something Went Wrong" or App Won't Load on Phone?
+
+If your Wi-Fi blocks your phone from talking to your computer (very common on mobile hotspots, university/office Wi-Fi, or strict home routers):
+
+1. Click inside your Terminal and press **`Ctrl + C`** to stop the server.
+2. Run **Tunnel Mode** instead:
+   ```bash
+   npx expo start --tunnel
+   ```
+   *(If it asks `Install @expo/ngrok?`, press **`y`** and **`Enter`**.)*
+3. Scan the new QR code — `--tunnel` works over **any Wi-Fi or even 4G/5G mobile data**!
+
+---
+
+## 💻 How to Run in Your Computer's Web Browser
+
+If you want to test on your laptop screen without a phone:
+
+```bash
 npm run web
+```
+Then open **`http://localhost:8081`** in Chrome or Safari.
 
-# Start Expo for iOS / Android (scan QR code with Expo Go)
-npm start
+---
 
-# Run unit & service tests (Vitest)
+## ✨ Main Features
+
+- **📸 Free Italian Photo OCR + Optional Gemini Vision:** Built-in `tesseract.js` (`ita`) reads Italian packaging photos for free with **no API key needed** (plus optional Google Gemini Vision support).
+- **🔍 Italian Barcode Scanner:** Scans EAN-8 / EAN-13 barcodes via **Open Food Facts Italy** (`it.openfoodfacts.org`) and caches recent scans offline.
+- **⚖️ 3-Layer Plant vs. Animal Origin Check:**
+  1. **Package Badges:** Uses *Vegano / V-Label / 100% Vegetale*, *Halal*, *Vegetariano*, and *Kosher* claims to verify plant origin for additives like *E471*, *E472*, and *E422*.
+  2. **Italian Food Law & DOP Rules:** Catches sliced breads sprayed with ethyl alcohol (*"trattato con alcol etilico"*), the Italian *"colla di pesce"* pork-gelatin trap, insect dyes (*E120 / CI 75470*), and DOP cheeses that legally require animal rennet (*Parmigiano Reggiano DOP*, *Grana Padano DOP*, *Pecorino Romano DOP*).
+  3. **Smart Non-Food Filter:** Rejects screenshots of code, receipts, or random objects as **`NOT A FOOD OR COSMETIC ITEM`**.
+- **🌍 4 Languages (with RTL):** Switch anytime between **English**, **Italiano**, **العربية**, and **اردو** — no account or sign-up required.
+
+## 🧪 Developer Commands
+
+```bash
+# Run automated tests (Vitest)
 npm test
 
-# Type-check
+# Run TypeScript type check
 npm run typecheck
 ```
 
-## 📱 Running & Testing on Mobile (iOS & Android)
-
-### 1. Test on a Physical iPhone or Android Phone (Recommended)
-
-1. Install the free **Expo Go** app on your phone:
-   - **iOS:** [Apple App Store — Expo Go](https://apps.apple.com/app/expo-go/id982107779)
-   - **Android:** [Google Play Store — Expo Go](https://play.google.com/store/apps/details?id=host.exp.exponent)
-2. Connect your phone and your Mac/PC to the **same Wi-Fi network**.
-3. Start the Expo development server on your computer:
-   ```bash
-   npm install
-   npm start
-   ```
-4. Scan the QR code displayed in your terminal:
-   - **On iPhone (iOS):** Open the standard **Camera** app, point it at the QR code, and tap the **"Open in Expo Go"** banner.
-   - **On Android:** Open the **Expo Go** app, tap **"Scan QR code"**, and point it at the terminal QR code.
-5. Grant **Camera** permission when prompted so you can test live **EAN barcode scanning** and **Italian ingredient photo capture** in real time.
-
-> **Troubleshooting Wi-Fi / Hotspot Issues:** If your phone cannot reach your computer over local Wi-Fi (for example on a restricted router or mobile data), run tunnel mode instead:
-> ```bash
-> npx expo start --tunnel
-> ```
-> This generates a QR code that works across any network or 4G/5G connection.
-
-### 2. Test on iOS Simulator or Android Emulator
-
-- **iOS Simulator (macOS with Xcode installed):**
-  ```bash
-  npm run ios
-  ```
-  *(Or press `i` inside the running `npm start` terminal.)*
-- **Android Emulator (with Android Studio AVD running):**
-  ```bash
-  npm run android
-  ```
-  *(Or press `a` inside the running `npm start` terminal.)*
-
-## Documentation
+## 📄 Project Docs
 
 - [Project Specification](docs/SPEC.md)
 - [Implementation Plan](docs/PLAN.md)
