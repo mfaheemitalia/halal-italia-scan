@@ -31,6 +31,43 @@ npm test
 npm run typecheck
 ```
 
+## 📱 Running & Testing on Mobile (iOS & Android)
+
+### 1. Test on a Physical iPhone or Android Phone (Recommended)
+
+1. Install the free **Expo Go** app on your phone:
+   - **iOS:** [Apple App Store — Expo Go](https://apps.apple.com/app/expo-go/id982107779)
+   - **Android:** [Google Play Store — Expo Go](https://play.google.com/store/apps/details?id=host.exp.exponent)
+2. Connect your phone and your Mac/PC to the **same Wi-Fi network**.
+3. Start the Expo development server on your computer:
+   ```bash
+   npm install
+   npm start
+   ```
+4. Scan the QR code displayed in your terminal:
+   - **On iPhone (iOS):** Open the standard **Camera** app, point it at the QR code, and tap the **"Open in Expo Go"** banner.
+   - **On Android:** Open the **Expo Go** app, tap **"Scan QR code"**, and point it at the terminal QR code.
+5. Grant **Camera** permission when prompted so you can test live **EAN barcode scanning** and **Italian ingredient photo capture** in real time.
+
+> **Troubleshooting Wi-Fi / Hotspot Issues:** If your phone cannot reach your computer over local Wi-Fi (for example on a restricted router or mobile data), run tunnel mode instead:
+> ```bash
+> npx expo start --tunnel
+> ```
+> This generates a QR code that works across any network or 4G/5G connection.
+
+### 2. Test on iOS Simulator or Android Emulator
+
+- **iOS Simulator (macOS with Xcode installed):**
+  ```bash
+  npm run ios
+  ```
+  *(Or press `i` inside the running `npm start` terminal.)*
+- **Android Emulator (with Android Studio AVD running):**
+  ```bash
+  npm run android
+  ```
+  *(Or press `a` inside the running `npm start` terminal.)*
+
 ## Documentation
 
 - [Project Specification](docs/SPEC.md)
