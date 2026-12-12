@@ -35,7 +35,8 @@
         {
           "photosPermission": "Allow Halal Italia Scan to inspect photos of ingredient labels."
         }
-      ]
+      ],
+      "expo-asset"
     ]
   }
 }
