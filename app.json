@@ -1,0 +1,41 @@
+{
+  "expo": {
+    "name": "Halal Italia Scan",
+    "slug": "halal-italia-scan",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "it.halalscan.app",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Halal Italia Scan usa la fotocamera per leggere gli ingredienti e i codici a barre dei prodotti.",
+        "NSPhotoLibraryUsageDescription": "Halal Italia Scan accede alle foto per analizzare l'elenco degli ingredienti."
+      }
+    },
+    "android": {
+      "package": "it.halalscan.app",
+      "permissions": [
+        "android.permission.CAMERA"
+      ]
+    },
+    "web": {
+      "bundler": "metro"
+    },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow Halal Italia Scan to scan barcodes and ingredient lists."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow Halal Italia Scan to inspect photos of ingredient labels."
+        }
+      ]
+    ]
+  }
+}
