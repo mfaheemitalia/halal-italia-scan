@@ -1,7 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
-import { parseVisionJsonPayload, extractLabelFromImage } from '../src/services/visionExtractor';
+import {
+  parseVisionJsonPayload,
+  cleanRawOcrItalianText,
+  extractLabelFromImage,
+} from '../src/services/visionExtractor';
 
-describe('Gemini Vision Italian label extractor', () => {
+describe('Italian Vision & Keyless Local OCR Extractor', () => {
   it('parses structured JSON wrapped in markdown fences and filters valid badges', () => {
     const rawModelText = `\`\`\`json
 {
@@ -20,20 +24,46 @@ describe('Gemini Vision Italian label extractor', () => {
     expect(parsed.badges).toEqual(['vegan']);
   });
 
-  it('returns a clear missing_api_key error when no Gemini API key is configured', async () => {
-    const outcome = await extractLabelFromImage({
-      base64Image: 'ZmFrZQ==',
-      mimeType: 'image/jpeg',
-      apiKey: '',
-    });
+  it('isolates the Italian Ingredienti block from noisy package OCR and preserves package badges', () => {
+    const noisyBackOfPack = `
+      BISCOTTI GOLOSI
+      Prodotto 100% vegetale - Adatto ai vegani
+      INGREDIENTI: farina di frumento, zucchero, olio di girasole, emulsionante: E471, sale.
+      Conservare in luogo fresco e asciutto. Peso netto 250 g. Valori nutrizionali medi per 100g.
+    `;
 
-    expect(outcome.ok).toBe(false);
-    if (!outcome.ok) {
-      expect(outcome.errorCode).toBe('missing_api_key');
+    const cleaned = cleanRawOcrItalianText(noisyBackOfPack);
+
+    expect(cleaned.ingredientsTextIt).toContain('farina di frumento');
+    expect(cleaned.ingredientsTextIt).toContain('E471');
+    expect(cleaned.ingredientsTextIt).not.toContain('Peso netto');
+    expect(cleaned.badges).toContain('vegan');
+  });
+
+  it('automatically falls back to free keyless Italian OCR when no Gemini API key is set', async () => {
+    const fakeLocalOcr = vi
+      .fn()
+      .mockResolvedValue('Ingredienti: farina di grano tenero, acqua, strutto, sale.');
+
+    const outcome = await extractLabelFromImage(
+      {
+        base64Image: 'ZmFrZQ==',
+        mimeType: 'image/jpeg',
+        apiKey: '',
+      },
+      fetch,
+      fakeLocalOcr
+    );
+
+    expect(fakeLocalOcr).toHaveBeenCalledOnce();
+    expect(outcome.ok).toBe(true);
+    if (outcome.ok) {
+      expect(outcome.data.ingredientsTextIt).toContain('strutto');
+      expect(outcome.engine).toBe('local_ocr');
     }
   });
 
-  it('extracts Italian ingredients from Gemini Vision API response', async () => {
+  it('uses Gemini Vision API when an API key is provided', async () => {
     const mockFetch = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => ({
@@ -69,6 +99,7 @@ describe('Gemini Vision Italian label extractor', () => {
     if (outcome.ok) {
       expect(outcome.data.productName).toBe('Taralli Pugliesi');
       expect(outcome.data.ingredientsTextIt).toContain('vino bianco');
+      expect(outcome.engine).toBe('gemini_vision');
     }
   });
 });

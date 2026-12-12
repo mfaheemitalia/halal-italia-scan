@@ -43,10 +43,10 @@ export function LanguageSelector({
         accessibilityRole="button"
         accessibilityLabel={t(activeLanguage, 'action.settings')}
         onPress={onOpenSettings}
-        style={[styles.keyBtn, hasApiKey && styles.keyBtnActive]}
+        style={[styles.keyBtn, styles.keyBtnActive]}
       >
-        <Text style={[styles.keyBtnText, hasApiKey && styles.keyBtnTextActive]}>
-          {hasApiKey ? '● AI Ready' : '⚙ AI Key'}
+        <Text style={[styles.keyBtnText, styles.keyBtnTextActive]}>
+          {hasApiKey ? '● Gemini AI Active' : '● Free OCR Ready'}
         </Text>
       </Pressable>
     </View>

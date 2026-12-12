@@ -1,4 +1,6 @@
+import { createWorker } from 'tesseract.js';
 import type { PackageBadge } from '../types/halal';
+import { parseItalianLabel } from '../engine/normalizer';
 
 const VALID_BADGES = new Set<PackageBadge>([
   'vegan',
@@ -17,12 +19,18 @@ export interface ExtractedVisionLabel {
 }
 
 export type VisionOutcome =
-  | { readonly ok: true; readonly data: ExtractedVisionLabel }
+  | {
+      readonly ok: true;
+      readonly engine: 'gemini_vision' | 'local_ocr';
+      readonly data: ExtractedVisionLabel;
+    }
   | {
       readonly ok: false;
-      readonly errorCode: 'missing_api_key' | 'api_error' | 'no_ingredients_found';
+      readonly errorCode: 'ocr_failed' | 'no_ingredients_found';
       readonly message: string;
     };
+
+export type LocalOcrRunner = (base64Image: string, mimeType: string) => Promise<string>;
 
 export function parseVisionJsonPayload(rawText: string): ExtractedVisionLabel {
   const stripped = rawText
@@ -53,6 +61,39 @@ export function parseVisionJsonPayload(rawText: string): ExtractedVisionLabel {
   };
 }
 
+const END_OF_INGREDIENTS_MARKERS =
+  /\b(?:conservare\s+in|da\s+consumarsi|valori\s+nutrizionali|informazioni\s+nutrizionali|peso\s+netto|prodotto\s+e\s+confezionato|nello\s+stabilimento)\b/i;
+
+export function cleanRawOcrItalianText(rawOcr: string): ExtractedVisionLabel {
+  const fullNormalized = rawOcr.replace(/\r\n/g, '\n').trim();
+  const fullParsedForBadges = parseItalianLabel(fullNormalized);
+
+  const collapsed = fullNormalized.replace(/\s+/g, ' ').trim();
+  const ingMatch = collapsed.match(/ingredienti\s*[:\-]?\s*(.+)$/i);
+
+  let slice = ingMatch ? `Ingredienti: ${ingMatch[1]}` : collapsed;
+  const endMarkerMatch = slice.match(END_OF_INGREDIENTS_MARKERS);
+  if (endMarkerMatch && typeof endMarkerMatch.index === 'number' && endMarkerMatch.index > 12) {
+    slice = slice.slice(0, endMarkerMatch.index).trim();
+  }
+
+  return {
+    ingredientsTextIt: slice,
+    badges: fullParsedForBadges.detectedBadges,
+  };
+}
+
+async function defaultLocalItalianOcr(base64Image: string, mimeType: string): Promise<string> {
+  const worker = await createWorker('ita');
+  try {
+    const dataUrl = `data:${mimeType || 'image/jpeg'};base64,${base64Image}`;
+    const result = await worker.recognize(dataUrl);
+    return result.data.text ?? '';
+  } finally {
+    await worker.terminate();
+  }
+}
+
 const VISION_PROMPT = `You are reading an Italian food product package or ingredient label photo.
 Return ONLY valid JSON with this exact shape:
 {
@@ -69,84 +110,83 @@ export async function extractLabelFromImage(
     readonly mimeType: string;
     readonly apiKey: string;
   },
-  fetchImpl: typeof fetch = fetch
+  fetchImpl: typeof fetch = fetch,
+  localOcrImpl: LocalOcrRunner = defaultLocalItalianOcr
 ): Promise<VisionOutcome> {
   const trimmedKey = params.apiKey.trim();
-  if (!trimmedKey) {
-    return {
-      ok: false,
-      errorCode: 'missing_api_key',
-      message: 'Configure your Gemini API key in Settings to extract Italian text from photos.',
-    };
+
+  if (trimmedKey) {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
+      trimmedKey
+    )}`;
+
+    try {
+      const response = await fetchImpl(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [
+            {
+              parts: [
+                { text: VISION_PROMPT },
+                {
+                  inlineData: {
+                    mimeType: params.mimeType || 'image/jpeg',
+                    data: params.base64Image,
+                  },
+                },
+              ],
+            },
+          ],
+          generationConfig: {
+            temperature: 0.1,
+            responseMimeType: 'application/json',
+          },
+        }),
+      });
+
+      if (response.ok) {
+        const json = (await response.json()) as {
+          candidates?: Array<{
+            content?: { parts?: Array<{ text?: string }> };
+          }>;
+        };
+
+        const rawText = json.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
+        if (rawText) {
+          const extracted = parseVisionJsonPayload(rawText);
+          if (extracted.ingredientsTextIt) {
+            return { ok: true, engine: 'gemini_vision', data: extracted };
+          }
+        }
+      }
+    } catch {
+      // Fall through to free local Italian OCR if Gemini fails
+    }
   }
 
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
-    trimmedKey
-  )}`;
-
+  // Free built-in Italian OCR (zero API key needed)
   try {
-    const response = await fetchImpl(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [
-          {
-            parts: [
-              { text: VISION_PROMPT },
-              {
-                inlineData: {
-                  mimeType: params.mimeType || 'image/jpeg',
-                  data: params.base64Image,
-                },
-              },
-            ],
-          },
-        ],
-        generationConfig: {
-          temperature: 0.1,
-          responseMimeType: 'application/json',
-        },
-      }),
-    });
-
-    if (!response.ok) {
+    const rawOcrText = await localOcrImpl(params.base64Image, params.mimeType);
+    const cleaned = cleanRawOcrItalianText(rawOcrText);
+    if (!cleaned.ingredientsTextIt || cleaned.ingredientsTextIt.length < 4) {
       return {
         ok: false,
-        errorCode: 'api_error',
-        message: `Vision API returned HTTP ${response.status}`,
+        errorCode: 'no_ingredients_found',
+        message:
+          'Could not detect readable Italian text in this photo. Try cropping closer to the Ingredienti list.',
       };
     }
-
-    const json = (await response.json()) as {
-      candidates?: Array<{
-        content?: { parts?: Array<{ text?: string }> };
-      }>;
+    return {
+      ok: true,
+      engine: 'local_ocr',
+      data: cleaned,
     };
-
-    const rawText = json.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
-    if (!rawText) {
-      return {
-        ok: false,
-        errorCode: 'no_ingredients_found',
-        message: 'Could not read Italian ingredient text from the photo.',
-      };
-    }
-
-    const extracted = parseVisionJsonPayload(rawText);
-    if (!extracted.ingredientsTextIt) {
-      return {
-        ok: false,
-        errorCode: 'no_ingredients_found',
-        message: 'No Italian ingredients were detected in this image.',
-      };
-    }
-
-    return { ok: true, data: extracted };
   } catch (err) {
     return {
       ok: false,
-      errorCode: 'api_error',
-      message: err instanceof Error ? err.message : 'Unexpected Vision API error',
+      errorCode: 'ocr_failed',
+      message: err instanceof Error ? err.message : 'Could not run Italian OCR on this image.',
     };
   }
 }

@@ -153,10 +153,6 @@ export default function App() {
 
       if (!outcome.ok) {
         setScannerError(outcome.message);
-        if (outcome.errorCode === 'missing_api_key') {
-          setScannerMode(null);
-          setSettingsOpen(true);
-        }
         return;
       }
 

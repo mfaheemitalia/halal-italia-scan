@@ -20,9 +20,9 @@ export function ApiKeyModal({ visible, currentKey, onSave, onClose }: ApiKeyModa
     <Modal visible={visible} animationType="fade" transparent onRequestClose={onClose}>
       <View style={styles.backdrop}>
         <View style={styles.card}>
-          <Text style={styles.title}>Gemini Vision API Key (Photo OCR)</Text>
+          <Text style={styles.title}>Optional: Google Gemini Vision Upgrade</Text>
           <Text style={styles.desc}>
-            Barcode lookups (Open Food Facts Italy) and pasted Italian ingredient checks work 100% free with no key. Add a Gemini API key to extract Italian text directly from packaging photos. Stored locally on your device only.
+            Built-in Italian Photo OCR, Barcode lookups, and ingredient checks already work 100% FREE with no API key! Optionally paste a Gemini API key (from aistudio.google.com/apikey) for faster recognition on blurry or glossy wrappers.
           </Text>
           <TextInput
             value={draft}

@@ -19,7 +19,8 @@ Build a cross-platform **iOS & Android** mobile application (also runnable on we
 - **Local Persistence:** `@react-native-async-storage/async-storage` (local scan history, cached barcode verdicts, language preference)
 - **External APIs:**
   - **Open Food Facts API v2** (`https://it.openfoodfacts.org/api/v2/product/{barcode}.json` — free, no key required)
-  - **Google Gemini Vision API** (`gemini-2.5-flash` via lightweight backend proxy or local developer key for MVP testing)
+  - **Built-in Italian OCR (`tesseract.js`, `ita`):** Runs out-of-the-box with zero API key so customers and testers can scan photos immediately for free.
+  - **Google Gemini Vision API (`gemini-2.5-flash`):** Optional upgrade for curved/glossy packaging (via backend proxy in production or local developer key in MVP testing).
 - **Testing & Quality:** `vitest` for deterministic unit and integration tests, `typescript` (`tsc --noEmit`) for strict static type checking
 
 ## Commands
