@@ -152,6 +152,25 @@ export default function App() {
       });
 
       if (!outcome.ok) {
+        if (outcome.errorCode === 'not_food_or_cosmetic') {
+          setActiveSampleId(null);
+          setProductName('Non-Food / Non-Cosmetic Image');
+          setBrandName('');
+          setActiveBadges([]);
+          setCurrentResult({
+            id: `scan_${Date.now()}`,
+            scannedAtIso: new Date().toISOString(),
+            productName: 'Non-Food / Non-Cosmetic Image',
+            source: 'photo',
+            overallStatus: 'not_applicable',
+            summaryReasonKey: 'summary.not_applicable',
+            badges: [],
+            rawIngredientsIt: '',
+            ingredients: [],
+          });
+          setScannerMode(null);
+          return;
+        }
         setScannerError(outcome.message);
         return;
       }

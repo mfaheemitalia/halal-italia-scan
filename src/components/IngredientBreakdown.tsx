@@ -13,9 +13,13 @@ const STATUS_PRIORITY = {
   haram: 0,
   unconfirmed: 1,
   halal: 2,
+  not_applicable: 3,
 } as const;
 
 export function IngredientBreakdown({ ingredients, language }: IngredientBreakdownProps) {
+  if (ingredients.length === 0) {
+    return null;
+  }
   const rtl = isRtlLanguage(language);
 
   const sorted = [...ingredients].sort(

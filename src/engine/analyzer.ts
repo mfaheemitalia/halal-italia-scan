@@ -11,6 +11,7 @@ import { ITALIAN_INGREDIENT_RULES, type IngredientRule } from '../data/italianIn
 import { findMatchingDopRule, type ItalianDopRule } from '../data/italianDopRules';
 import { findMatchingBrandRule, type ItalianBrandRule } from '../data/italianBrands';
 import { parseItalianLabel, type ParsedClause } from './normalizer';
+import { isLikelyFoodOrCosmeticLabel } from './labelValidator';
 
 function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -424,6 +425,23 @@ function computeSummaryReasonKey(
 
 export function analyzeItalianProduct(input: AnalyzeInput): ScanResult {
   const parsed = parseItalianLabel(input.ingredientsTextIt);
+
+  if (!isLikelyFoodOrCosmeticLabel(input.ingredientsTextIt, parsed.clauses)) {
+    return {
+      id: `scan_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+      scannedAtIso: new Date().toISOString(),
+      productName: input.productName?.trim() || 'Elemento Non Riconosciuto',
+      brand: input.brand?.trim() || undefined,
+      barcode: input.barcode?.trim() || undefined,
+      source: input.source,
+      overallStatus: 'not_applicable',
+      summaryReasonKey: 'summary.not_applicable',
+      badges: [],
+      rawIngredientsIt: input.ingredientsTextIt.trim(),
+      ingredients: [],
+    };
+  }
+
   const dopRule = findMatchingDopRule(input.productName, input.ingredientsTextIt);
   const brandRule = findMatchingBrandRule(input.brand, input.productName);
 

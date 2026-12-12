@@ -168,7 +168,9 @@ export function parseItalianLabel(rawText: string): ParsedItalianLabel {
       return;
     }
 
-    const strippedHeader = sentence.replace(/^ingredienti\s*:\s*/i, '').trim();
+    const strippedHeader = sentence
+      .replace(/^(?:ingredienti|ingredients|inci|composizione)\s*:\s*/i, '')
+      .trim();
     const rawItems = splitTopLevelCommas(strippedHeader);
 
     for (const item of rawItems) {

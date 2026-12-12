@@ -52,6 +52,13 @@ export const VERDICT_THEME: Record<
     text: '#78350F',
     symbol: '!',
   },
+  not_applicable: {
+    bg: '#F1F5F9',
+    border: '#94A3B8',
+    badgeBg: '#334155',
+    text: '#0F172A',
+    symbol: '⊘',
+  },
 };
 
 export const ORIGIN_BADGE_STYLE: Record<

@@ -99,6 +99,12 @@ export const TRANSLATIONS: TranslationTable = {
     ar: 'مشتبه به — المصدر غير مؤكد',
     ur: 'مشکوک — ماخذ غیر مصدقہ',
   },
+  'verdict.not_applicable': {
+    en: 'NOT A FOOD OR COSMETIC ITEM',
+    it: 'NON È UN PRODOTTO ALIMENTARE O COSMETICO',
+    ar: 'ليس منتجاً غذائياً أو تجميلياً',
+    ur: 'یہ غذائی یا کاسمیٹک پروڈکٹ نہیں ہے',
+  },
   'origin.plant': {
     en: 'Plant Origin',
     it: 'Origine Vegetale',
@@ -224,6 +230,30 @@ export const TRANSLATIONS: TranslationTable = {
     it: 'Contiene additivi che in UE possono avere origine vegetale o animale non specificata sull’etichetta.',
     ar: 'يحتوي على مضافات قد تكون نباتية أو حيوانية في القانون الأوروبي، ولم يوضح الملصق مصدرها.',
     ur: 'اس میں ایسے اجزاء شامل ہیں جو پودوں یا جانوروں دونوں سے ہو سکتے ہیں اور لیبل پر ماخذ واضح نہیں۔',
+  },
+  'summary.not_applicable': {
+    en: 'This image or text is not a food or cosmetic ingredient list (e.g. code, document, or unrelated object). Please scan a food ("Ingredienti") or cosmetic ("Ingredients / INCI") label.',
+    it: 'Questa immagine o testo non è un elenco di ingredienti alimentari o cosmetici. Scansiona l’etichetta "Ingredienti" o "INCI" di un prodotto.',
+    ar: 'هذه الصورة أو النص ليست قائمة مكونات لمنتج غذائي أو تجميلي (مثل كود برمجي أو مستند). يرجى تصوير قائمة المكونات (Ingredienti / INCI).',
+    ur: 'یہ تصویر یا تحریر کسی غذائی یا کاسمیٹک پروڈکٹ کے اجزاء کی فہرست نہیں ہے (جیسے کوڈ یا دستاویز)۔ براہ کرم پروڈکٹ کے اجزاء (Ingredienti / INCI) کی تصویر لیں۔',
+  },
+  'rule.cosmetic_fatty_alcohol_safe': {
+    en: 'Non-intoxicating aromatic/preservative alcohol used safely in cosmetics (not ethanol).',
+    it: 'Alcol aromatico/conservante cosmetico non inebriante (non è alcol etilico).',
+    ar: 'كحول عطري حافظ يُستخدم في التجميل وليس كحولاً إيثيلياً مسكراً.',
+    ur: 'کاسمیٹکس میں استعمال ہونے والا غیر نشہ آور محفوظ جزو (یہ ایتھنول نہیں ہے)۔',
+  },
+  'rule.cosmetic_fatty_alcohol': {
+    en: 'Cosmetic waxy fatty alcohol (Cetearyl/Cetyl/Stearyl Alcohol): non-intoxicating, usually coconut/palm-based when Vegan, or tallow-derived if unmarked.',
+    it: 'Alcol grasso ceroso cosmetico (non etilico): vegetale se Vegano, altrimenti verificare origine da sego o palma/cocco.',
+    ar: 'كحول دهني شمعي تجميلي (غير مسكر): يكون نباتياً إذا وُجدت علامة Vegano وإلا فيجب التأكد من مصدره.',
+    ur: 'کاسمیٹک مومی فیٹی الکحل (نشہ آور نہیں): ویگن نشان ہو تو نباتاتی ہے ورنہ ماخذ غیر واضح ہے۔',
+  },
+  'rule.beeswax_safe': {
+    en: 'Natural beeswax (Cera Alba / E901) — non-slaughter bee byproduct, permissible.',
+    it: "Cera d'api naturale (Cera Alba / E901) — sottoprodotto apistico idoneo.",
+    ar: 'شمع العسل الطبيعي (Cera Alba / E901) — مباح شرعاً.',
+    ur: 'قدرتی شہد کی مکھی کا موم (Cera Alba / E901) — جائز۔',
   },
   'rule.default_safe': {
     en: 'Standard permissible food ingredient.',

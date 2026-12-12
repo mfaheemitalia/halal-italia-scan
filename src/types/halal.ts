@@ -1,6 +1,6 @@
 export type AppLanguage = 'en' | 'it' | 'ar' | 'ur';
 
-export type VerdictStatus = 'halal' | 'haram' | 'unconfirmed';
+export type VerdictStatus = 'halal' | 'haram' | 'unconfirmed' | 'not_applicable';
 
 export type OriginSource =
   | 'plant'

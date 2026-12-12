@@ -102,4 +102,25 @@ describe('Italian Vision & Keyless Local OCR Extractor', () => {
       expect(outcome.engine).toBe('gemini_vision');
     }
   });
+
+  it('returns not_food_or_cosmetic when local OCR reads an image of source code', async () => {
+    const fakeCodeOcr = vi
+      .fn()
+      .mockResolvedValue('function calculateHalal(input) { const status = true; return status; }');
+
+    const outcome = await extractLabelFromImage(
+      {
+        base64Image: 'ZmFrZQ==',
+        mimeType: 'image/png',
+        apiKey: '',
+      },
+      fetch,
+      fakeCodeOcr
+    );
+
+    expect(outcome.ok).toBe(false);
+    if (!outcome.ok) {
+      expect(outcome.errorCode).toBe('not_food_or_cosmetic');
+    }
+  });
 });

@@ -138,4 +138,47 @@ describe('analyzeItalianProduct — 3-Layer Italian Halal & Plant/Animal Engine'
     expect(fishGelatin.overallStatus).toBe('halal');
     expect(fishGelatin.ingredients.find((i) => i.normalizedToken.includes('gelatina'))?.origin).toBe('fish');
   });
+
+  it('rejects pasted or OCR-extracted source code as not_applicable instead of marking it halal', () => {
+    const codeResult = analyzeItalianProduct({
+      productName: 'Prodotto Scansionato',
+      ingredientsTextIt: `import React from 'react';
+const total = items.map((x) => x.price).reduce((a, b) => a + b, 0);
+export function renderWidget() { return <div>Hello World</div>; }`,
+      source: 'photo',
+    });
+
+    expect(codeResult.overallStatus).toBe('not_applicable');
+    expect(codeResult.ingredients).toHaveLength(0);
+  });
+
+  it('rejects random non-food/non-cosmetic text (e.g. store receipt or prose) as not_applicable', () => {
+    const receiptResult = analyzeItalianProduct({
+      productName: 'Scontrino',
+      ingredientsTextIt:
+        'Documento commerciale di vendita o prestazione. Pagamento carta di credito Euro 42,50. Grazie e arrivederci.',
+      source: 'photo',
+    });
+
+    expect(receiptResult.overallStatus).toBe('not_applicable');
+  });
+
+  it('accepts valid cosmetic INCI labels and flags CI 75470 (carmine) or Sodium Tallowate while allowing plant emollients', () => {
+    const cleanCream = analyzeItalianProduct({
+      productName: 'Crema Idratante Viso',
+      ingredientsTextIt:
+        'Ingredients: Aqua, Glycerin, Cetearyl Alcohol, Butyrospermum Parkii Butter, Tocopherol, Citric Acid.',
+      badges: ['vegan'],
+      source: 'photo',
+    });
+    expect(cleanCream.overallStatus).toBe('halal');
+
+    const carmineLipstick = analyzeItalianProduct({
+      productName: 'Rossetto Rosso',
+      ingredientsTextIt:
+        'Ingredients: Ricinus Communis Seed Oil, Cera Alba, Tocopherol, CI 75470, Parfum.',
+      source: 'photo',
+    });
+    expect(carmineLipstick.overallStatus).toBe('haram');
+  });
 });

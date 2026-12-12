@@ -1,6 +1,7 @@
 import { createWorker } from 'tesseract.js';
 import type { PackageBadge } from '../types/halal';
 import { parseItalianLabel } from '../engine/normalizer';
+import { isLikelyFoodOrCosmeticLabel } from '../engine/labelValidator';
 
 const VALID_BADGES = new Set<PackageBadge>([
   'vegan',
@@ -12,6 +13,7 @@ const VALID_BADGES = new Set<PackageBadge>([
 ]);
 
 export interface ExtractedVisionLabel {
+  readonly isFoodOrCosmetic?: boolean;
   readonly productName?: string;
   readonly brand?: string;
   readonly ingredientsTextIt: string;
@@ -26,7 +28,7 @@ export type VisionOutcome =
     }
   | {
       readonly ok: false;
-      readonly errorCode: 'ocr_failed' | 'no_ingredients_found';
+      readonly errorCode: 'ocr_failed' | 'no_ingredients_found' | 'not_food_or_cosmetic';
       readonly message: string;
     };
 
@@ -40,6 +42,7 @@ export function parseVisionJsonPayload(rawText: string): ExtractedVisionLabel {
     .trim();
 
   const parsed = JSON.parse(stripped) as {
+    isFoodOrCosmetic?: unknown;
     productName?: unknown;
     brand?: unknown;
     ingredientsTextIt?: unknown;
@@ -53,6 +56,8 @@ export function parseVisionJsonPayload(rawText: string): ExtractedVisionLabel {
     : [];
 
   return {
+    isFoodOrCosmetic:
+      typeof parsed.isFoodOrCosmetic === 'boolean' ? parsed.isFoodOrCosmetic : undefined,
     productName: typeof parsed.productName === 'string' ? parsed.productName.trim() : undefined,
     brand: typeof parsed.brand === 'string' ? parsed.brand.trim() : undefined,
     ingredientsTextIt:
@@ -69,7 +74,7 @@ export function cleanRawOcrItalianText(rawOcr: string): ExtractedVisionLabel {
   const fullParsedForBadges = parseItalianLabel(fullNormalized);
 
   const collapsed = fullNormalized.replace(/\s+/g, ' ').trim();
-  const ingMatch = collapsed.match(/ingredienti\s*[:\-]?\s*(.+)$/i);
+  const ingMatch = collapsed.match(/(?:ingredienti|ingredients|inci)\s*[:\-]?\s*(.+)$/i);
 
   let slice = ingMatch ? `Ingredienti: ${ingMatch[1]}` : collapsed;
   const endMarkerMatch = slice.match(END_OF_INGREDIENTS_MARKERS);
@@ -94,15 +99,16 @@ async function defaultLocalItalianOcr(base64Image: string, mimeType: string): Pr
   }
 }
 
-const VISION_PROMPT = `You are reading an Italian food product package or ingredient label photo.
+const VISION_PROMPT = `You are inspecting a photo to check food or cosmetic (INCI) ingredients.
+First check if this image is actually a food or cosmetic product/ingredient label. If it is computer code, a screenshot, electronics, a receipt, a person, or random non-food/non-cosmetic object, set "isFoodOrCosmetic": false and "ingredientsTextIt": "".
 Return ONLY valid JSON with this exact shape:
 {
+  "isFoodOrCosmetic": true,
   "productName": "product name if visible or empty string",
   "brand": "brand name if visible or empty string",
-  "ingredientsTextIt": "exact Italian ingredient list including surface treatments like 'Trattato con alcol etilico in superficie'",
+  "ingredientsTextIt": "exact Italian or INCI ingredient list",
   "badges": ["vegan", "vegetarian", "halal_certified", "kosher", "dop", "igp"]
-}
-Only include badges that are clearly visible on the packaging (e.g., V-Label/Vegano/100% Vegetale -> "vegan", Halal Italia/WHA -> "halal_certified", DOP -> "dop").`;
+}`;
 
 export async function extractLabelFromImage(
   params: {
@@ -155,17 +161,31 @@ export async function extractLabelFromImage(
         const rawText = json.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
         if (rawText) {
           const extracted = parseVisionJsonPayload(rawText);
+          if (extracted.isFoodOrCosmetic === false) {
+            return {
+              ok: false,
+              errorCode: 'not_food_or_cosmetic',
+              message: 'This image does not appear to be a food or cosmetic ingredient label.',
+            };
+          }
           if (extracted.ingredientsTextIt) {
+            const parsed = parseItalianLabel(extracted.ingredientsTextIt);
+            if (!isLikelyFoodOrCosmeticLabel(extracted.ingredientsTextIt, parsed.clauses)) {
+              return {
+                ok: false,
+                errorCode: 'not_food_or_cosmetic',
+                message: 'This image does not contain a food or cosmetic ingredient list.',
+              };
+            }
             return { ok: true, engine: 'gemini_vision', data: extracted };
           }
         }
       }
     } catch {
-      // Fall through to free local Italian OCR if Gemini fails
+      // Fall through to local OCR
     }
   }
 
-  // Free built-in Italian OCR (zero API key needed)
   try {
     const rawOcrText = await localOcrImpl(params.base64Image, params.mimeType);
     const cleaned = cleanRawOcrItalianText(rawOcrText);
@@ -174,9 +194,20 @@ export async function extractLabelFromImage(
         ok: false,
         errorCode: 'no_ingredients_found',
         message:
-          'Could not detect readable Italian text in this photo. Try cropping closer to the Ingredienti list.',
+          'Could not detect readable ingredient text. Please upload a clear photo of a food or cosmetic label.',
       };
     }
+
+    const parsed = parseItalianLabel(cleaned.ingredientsTextIt);
+    if (!isLikelyFoodOrCosmeticLabel(cleaned.ingredientsTextIt, parsed.clauses)) {
+      return {
+        ok: false,
+        errorCode: 'not_food_or_cosmetic',
+        message:
+          'Not a food or cosmetic item — no valid Italian food or INCI cosmetic ingredients were detected in this image.',
+      };
+    }
+
     return {
       ok: true,
       engine: 'local_ocr',
@@ -186,7 +217,7 @@ export async function extractLabelFromImage(
     return {
       ok: false,
       errorCode: 'ocr_failed',
-      message: err instanceof Error ? err.message : 'Could not run Italian OCR on this image.',
+      message: err instanceof Error ? err.message : 'Could not run OCR on this image.',
     };
   }
 }
